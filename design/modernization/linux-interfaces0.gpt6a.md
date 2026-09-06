@@ -93,3 +93,11 @@ Potential module grouping if implementation grows: `clock/` for domain/epoch con
 
 - [`brief0.gpt6a.md`](/design/modernization/brief0.gpt6a.md): user intent, exact baselines, safety boundary, and tracker identity policy.
 - [`linuxptp.patch`](/linuxptp.patch): historical bypasses to compare against the modern standard-interface contract, not an integration strategy to retain.
+
+# Addendum: verify the software baseline too
+
+A subsequent source search found **no `skb_tx_timestamp`, `skb_tstamp_tx`, or `SKBTX_SW_TSTAMP` references in either `net/mac80211/` or `drivers/net/wireless/`** at this baseline. The normal software TX timestamp hook is documented and defined in [skbuff.h](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/include/linux/skbuff.h#L4736-L4752). By contrast, the [generic ethtool helper](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/net/ethtool/ioctl.c#L70-L79) advertises software TX/RX timestamping. An advertised default must not stand in for actual event delivery.
+
+This negative search is a concrete reason to investigate, not by itself a complete runtime proof that every wireless software-timestamp path fails. Before documenting stock `ptp4l -S` as a working baseline, use a socket test that requests timestamps and verifies the TX error queue and RX ancillary data without adjusting any clock. Distinguish ordinary `TX_SOFTWARE`, scheduler `TX_SCHED`, and `TX_COMPLETION`; obtaining one does not demonstrate another. Test normal and 802.3-offload paths where supported.
+
+**`wiptpn-modern-software`** tracks this verification and, if necessary, a separate minimal software timestamp-plumbing patch. This can provide a useful broadly applicable result independently of whether ath11k firmware ultimately permits full hardware PTP.
