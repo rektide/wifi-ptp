@@ -1,6 +1,13 @@
 
 # Wi-Fi PTP (Wi-PTP)
 
+> **Modernization workspace:** this checkout is now investigating a modern Linux
+> patch series, with **ath11k feasibility** as a first-class target. Start at the
+> [modernization research index](/design/modernization/index.md). The original
+> project and instructions below are retained as historical reference; do **not**
+> apply the old patch or driver-replacement commands to a modern live system.
+> A working ath11k PTP hardware clock has **not** been established.
+
 ## Brief
 
 This project implements Precision Time Protocol (PTP) for Wi-Fi. Likely to be used in time-sensitive WLAN, UAV, etc., Original PTP is designed for LAN but it is possible to port it to Wi-Fi. The simplest way is to timestamp PTP packets in the NIC driver but is subject to several software uncertainties. This project makes use of the hardware TSF counter to emulate the hardware PTP clock like Ethernet NICs. A standard PTP clock interface is implemented in `ath9k`. Its performance is at 1 μs level. More details can be found in the [ATC'21 paper](https://www.usenix.org/system/files/atc21-chen.pdf).  
