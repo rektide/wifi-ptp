@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "wiptpn",
+  "project_id": "f94d3435-b34a-4b86-a6fe-1fb2ae7964fd"
+}
