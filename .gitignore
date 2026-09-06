@@ -1,6 +1,9 @@
 *.[oa]
 *.sw[po]
 
+# Local experiments and build products, never the deliverable patch series.
+.test-agent/
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
