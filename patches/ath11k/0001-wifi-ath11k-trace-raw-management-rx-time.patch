@@ -1,0 +1,98 @@
+Subject: [PATCH] wifi: ath11k: trace raw management RX timing metadata
+
+Management RX events already deliver two TSF words and a TSF delta, but
+the receive path does not expose them as a scalar diagnostic. The existing
+raw WMI trace includes frame contents, which are unnecessary when first
+checking whether a firmware populates these fields.
+
+Add ath11k_mgmt_rx_time_raw after the existing fixed-header/frame and
+frame-fit checks, before reshaping the skb. Preserve the original u32
+pdev ID and the other selected WMI scalars without clock conversion,
+signed interpretation, or frame access. Use the existing device/driver
+trace strings and tracing-disabled stubs.
+
+These are raw firmware observations, not validated packet hardware
+timestamps. Their units, reference point, clock domain, and reset behavior
+remain unverified. The host trace timestamp describes delivery/observation,
+not a simultaneous host/radio cross-latch. No firmware command, RX status,
+skb ownership, PHC, or timestamp capability is changed.
+
+Prepared by OpenAI GPT-6 Astra as an unsigned review artifact.
+
+---
+diff --git a/drivers/net/wireless/ath/ath11k/trace.h b/drivers/net/wireless/ath/ath11k/trace.h
+--- a/drivers/net/wireless/ath/ath11k/trace.h
++++ b/drivers/net/wireless/ath/ath11k/trace.h
+@@ -217,6 +217,55 @@
+ 	)
+ );
+ 
++/* Raw firmware metadata; the host trace time is not a radio cross-timestamp. */
++TRACE_EVENT(ath11k_mgmt_rx_time_raw,
++	TP_PROTO(struct ath11k_base *ab, u32 pdev_id, u32 channel,
++		 u32 chan_freq, u32 rate, u32 phy_mode, u32 status, u32 flags,
++		 u32 frame_len, u32 rx_tsf_l32, u32 rx_tsf_u32, u32 tsf_delta),
++
++	TP_ARGS(ab, pdev_id, channel, chan_freq, rate, phy_mode, status, flags,
++		frame_len, rx_tsf_l32, rx_tsf_u32, tsf_delta),
++
++	TP_STRUCT__entry(
++		__string(device, dev_name(ab->dev))
++		__string(driver, dev_driver_string(ab->dev))
++		__field(u32, pdev_id)
++		__field(u32, channel)
++		__field(u32, chan_freq)
++		__field(u32, rate)
++		__field(u32, phy_mode)
++		__field(u32, status)
++		__field(u32, flags)
++		__field(u32, frame_len)
++		__field(u32, rx_tsf_l32)
++		__field(u32, rx_tsf_u32)
++		__field(u32, tsf_delta)
++	),
++
++	TP_fast_assign(
++		__assign_str(device);
++		__assign_str(driver);
++		__entry->pdev_id = pdev_id;
++		__entry->channel = channel;
++		__entry->chan_freq = chan_freq;
++		__entry->rate = rate;
++		__entry->phy_mode = phy_mode;
++		__entry->status = status;
++		__entry->flags = flags;
++		__entry->frame_len = frame_len;
++		__entry->rx_tsf_l32 = rx_tsf_l32;
++		__entry->rx_tsf_u32 = rx_tsf_u32;
++		__entry->tsf_delta = tsf_delta;
++	),
++
++	TP_printk("%s %s pdev_id %u channel %u chan_freq %u rate %u phy_mode %u status 0x%08x flags 0x%08x frame_len %u rx_tsf_l32 0x%08x rx_tsf_u32 0x%08x tsf_delta 0x%08x",
++		  __get_str(driver), __get_str(device), __entry->pdev_id,
++		  __entry->channel, __entry->chan_freq, __entry->rate,
++		  __entry->phy_mode, __entry->status, __entry->flags,
++		  __entry->frame_len, __entry->rx_tsf_l32, __entry->rx_tsf_u32,
++		  __entry->tsf_delta)
++);
++
+ TRACE_EVENT(ath11k_log_dbg,
+ 	    TP_PROTO(struct ath11k_base *ab, unsigned int level, struct va_format *vaf),
+ 
+diff --git a/drivers/net/wireless/ath/ath11k/wmi.c b/drivers/net/wireless/ath/ath11k/wmi.c
+--- a/drivers/net/wireless/ath/ath11k/wmi.c
++++ b/drivers/net/wireless/ath/ath11k/wmi.c
+@@ -5999,6 +5999,11 @@
+ 		ath11k_warn(ab, "invalid length in mgmt rx hdr ev");
+ 		return -EPROTO;
+ 	}
++
++	trace_ath11k_mgmt_rx_time_raw(ab, ev->pdev_id, ev->channel,
++				    ev->chan_freq, ev->rate, ev->phy_mode,
++				    ev->status, ev->flags, ev->buf_len,
++				    ev->rx_tsf_l32, ev->rx_tsf_u32, ev->tsf_delta);
+ 
+ 	/* shift the sk_buff to point to `frame` */
+ 	skb_trim(skb, 0);
+
+base-commit: 66498c75b4f8017f62d720d9b59675bdf3abce91
