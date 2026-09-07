@@ -1,0 +1,6 @@
+# Offline cfg80211 object coverage, not a bootable or OpenWrt configuration.
+CONFIG_64BIT=y
+CONFIG_MODULES=y
+CONFIG_NET=y
+CONFIG_WIRELESS=y
+CONFIG_CFG80211=m
