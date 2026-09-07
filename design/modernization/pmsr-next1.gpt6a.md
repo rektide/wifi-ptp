@@ -63,3 +63,16 @@ Choose this route next if capability inventory reveals a supporting initiator/re
 - [Linux interface contract](/design/modernization/linux-interfaces0.gpt6a.md): management timestamp control, PHCs and ordinary PTP are independent capabilities.
 - [Protocol audit](/design/modernization/protocol0.gpt6a.md#e-tmftm-as-a-separate-capability-path): ranging and synchronization must not be conflated.
 - [Current direction](/design/modernization/direction1.gpt6a.md): why this instrument is valuable even before committing to one full synchronization architecture.
+
+# Addendum: the existing Rust dependencies preserve the needed ACK path
+
+Follow-up inspection of the exact locally installed dependencies found a concrete route, not a need to replace the transport:
+
+- [`netlink-proto` 0.13.0 `Connection::set_forward_ack`](https://docs.rs/netlink-proto/0.13.0/netlink_proto/struct.Connection.html#method.set_forward_ack) exists; successful ACK forwarding defaults to **false**. `wl-nl80211-nan` already returns that connection object to callers before it is spawned.
+- [`netlink-sys` 0.9.0 `Socket::set_ext_ack`](https://docs.rs/netlink-sys/0.9.0/netlink_sys/struct.Socket.html#method.set_ext_ack) enables extended-ACK reporting. This is a netlink socket option, not a firmware feature.
+- [`netlink-packet-core` 0.9.0 `ErrorMessage`](https://docs.rs/netlink-packet-core/0.9.0/netlink_packet_core/struct.ErrorMessage.html) retains the entire post-error-code byte payload in its `header` vector, despite that field's narrow name. Thus echoed-request material and any ACK TLVs are not inherently discarded by decoding. `genetlink` 0.3.0 preserves the outer error/ACK message when mapping generic payloads.
+- The current wl convenience `try_nl80211!` path, however, treats **every** outer `Error` variant as an error, including `code == None` successful ACKs. Turning on forwarding globally would therefore change the behavior of existing convenience requests.
+
+**Proposed fit:** a deliberately ACK-aware request path on an appropriately configured connection can parse and preserve successful extension data while continuing to surface real kernel errors. Keep default forwarding behavior unchanged for existing callers. Correct parsing must respect the outer ACK flags, echoed-request length/alignment, and TLV bounds; it must not assume cookie bytes start at a fixed offset in every error payload. Validate early-event correlation and missing-cookie behavior before treating PMSR start as usable.
+
+The source packages were read from the Cargo registry after checking the primary archive paths for `rust-netlink/netlink-proto` and `rust-netlink/genetlink` (absent). This is source evidence; no socket setting was changed and no active measurement was executed.
