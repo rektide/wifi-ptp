@@ -1,7 +1,7 @@
 ---
 type: ImplementationReport
 title: Read-only onboard PHC observation instrument
-description: Source and ABI checkpoint for a bounded Rust PHC observer, independent of radio timing.
+description: Source, ABI, implementation and verification evidence for a bounded Rust PHC observer, independent of radio timing.
 resource: /design/modernization/phc-observer2.gpt6a.md
 status: draft
 generated: { by: "model:openai/gpt-6-astra", at: "2026-09-06" }
@@ -86,3 +86,33 @@ warning and deliberate sharing.
   management timestamping and ordinary packet timestamping are separate capabilities.
 - [ABI reproduction](/crates/phc-observer/abi/README.md): independently checked
   source layout evidence, not a hardware-validation claim.
+
+# Implementation checkpoint
+
+The executable and library live under [`crates/phc-observer/`](/crates/phc-observer/README.md),
+package/bin **`wiptpn-phc`**, with a minimal root Rust workspace and locked current
+dependencies. No root README, index, tracker, wl code or kernel file was changed.
+The sole additional root change ignores Cargo's `/target/` output.
+
+- Default/help/completion/list do not open any PHC. Explicit `observe --device
+  /dev/ptpN` uses `O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK`, then verifies a
+  character device and records fd-derived identity separately from best-effort sysfs.
+- [`Backend`](/crates/phc-observer/src/device.rs) exposes only host read, PHC read,
+  capabilities, precise and extended. No write, raw ioctl or feature-enable seam.
+- Bounded policy and source-specific records are in
+  [`observation.rs`](/crates/phc-observer/src/observation.rs). Auto attempts precise
+  regardless of advertised callback availability, but only the initial unsupported
+  result permits an extended fallback. Failure after any precise sample preserves
+  prior samples and stops. Invalid samples retain their raw fields.
+- Full-width PTP seconds and all POSIX sec/nsec values use decimal strings;
+  PTP u32 nanoseconds/reserved values are exactly representable JSON integers.
+  Structurally valid precise zeros remain annotated, not falsely assigned validity.
+- Host observation failures do not erase valid device results. They retain exact
+  error/validation fields, and a successful device completion is not presented as
+  complete provenance or precision. Session/boot ID errors are also retained.
+- This is a finite operation count, not guaranteed kernel-call termination.
+  The JSON document is emitted after capture; abrupt termination may lose it.
+  Streaming capture, clock steering, servos, radio joins and audio are out of scope.
+
+The [crate README](/crates/phc-observer/README.md) documents commands, schemas,
+fallback/status policy, clock domains, privacy and exit-code meaning.

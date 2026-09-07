@@ -8,4 +8,8 @@
 compile_error!("wiptpn-phc currently verifies only 64-bit Linux x86_64 and aarch64 ABIs");
 
 pub mod abi;
+pub mod device;
+pub mod inventory;
+pub mod metadata;
 pub mod observation;
+pub mod status;

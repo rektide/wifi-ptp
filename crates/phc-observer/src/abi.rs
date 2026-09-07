@@ -163,14 +163,17 @@ mod tests {
         }
         for (name, value) in [
             ("PTP_MAX_SAMPLES", u64::from(MAX_SAMPLES)),
-            ("PTP_CLOCK_GETCAPS", libc::PTP_CLOCK_GETCAPS as u64),
+            (
+                "PTP_CLOCK_GETCAPS",
+                u64::from(libc::PTP_CLOCK_GETCAPS as u32),
+            ),
             (
                 "PTP_SYS_OFFSET_PRECISE",
-                libc::PTP_SYS_OFFSET_PRECISE as u64,
+                u64::from(libc::PTP_SYS_OFFSET_PRECISE as u32),
             ),
             (
                 "PTP_SYS_OFFSET_EXTENDED",
-                libc::PTP_SYS_OFFSET_EXTENDED as u64,
+                u64::from(libc::PTP_SYS_OFFSET_EXTENDED as u32),
             ),
         ] {
             actual.insert(name.into(), value);
