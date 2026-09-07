@@ -116,3 +116,48 @@ The sole additional root change ignores Cargo's `/target/` output.
 
 The [crate README](/crates/phc-observer/README.md) documents commands, schemas,
 fallback/status policy, clock domains, privacy and exit-code meaning.
+
+# Verification outcome
+
+At implementation checkpoint `822f5af4` (following ABI checkpoint `c55f4541`):
+
+| Check | Result |
+|---|---|
+| `cargo nextest run --workspace` | **23 passed**, 0 skipped, across four binaries |
+| `cargo test --workspace` | **23 passed**; no doctests defined |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Pass |
+| `cargo fmt --all --check` | Pass |
+| `cargo check --workspace --all-targets --target aarch64-unknown-linux-gnu` | Pass, compile/type-check only |
+| aarch64 `cargo clippy --workspace --all-targets … -- -D warnings` | Pass, no target execution |
+| Independent pinned-header C oracle | Both x86-64 and aarch64 fixtures agree |
+| ELF object identity (`readelf -h`) | Confirms distinct AMD x86-64 and AArch64 target objects |
+| `--help`, default invocation, `list` | Exit 0; default/list report successful empty inventory |
+| Explicit absent `/dev/ptp4294967295` | Exit 1, exact `ENOENT`, no capture attempted |
+
+CLI checks were run under `strace` after verifying the absent device path did not
+exist (including as a symlink). Default/list never opened a `/dev/ptp…` path. The
+absent-device trace shows `O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC`, failed
+open, and **no PTP ioctl**. Scratch traces/output remain under
+`.test-agent/phc-observer/`; boot/session metadata was not promoted into the repo.
+
+The scripted tests cover all bounded count values, C/Rust ABI agreement, the
+read-only operation set and selection restrictions, advertised/runtime divergence,
+precise success, explicit method selection, genuine unsupported fallback,
+permission/EIO/EINVAL/device errors without fallback, mid-batch partial failure,
+both methods unsupported, invalid read prerequisites, negative/exported and huge
+times, exact JSON values, zero precise fields, invalid/backward/reserved extended
+brackets, wrong returned count/clock ID, failed/invalid/backward host metadata, and
+missing/empty/invalid sysfs attributes. Tests never open a PHC.
+
+Independent two-axis review was attempted through the required review skill, but
+the harness rejected nested subagents at depth limit 1. **Parent independent review
+is still needed**; no external review approval is claimed. Particular review seams
+are the [small ABI wrappers](/crates/phc-observer/src/abi.rs),
+[fallback/validation policy](/crates/phc-observer/src/observation.rs), and
+[scripted coverage](/crates/phc-observer/tests/scripted_observation.rs).
+
+**No numerical PHC measurement, physical accuracy result, aarch64 runtime result,
+radio-clock correlation or synchronization result is claimed.** No live PHC was
+opened, no `ptp4l`/`phc_ctl` was installed, and no daemon, module, pin, PPS or clock
+configuration was changed. The next authorized step is parent review of these
+observation records, not an automatic servo or live hardware experiment.
