@@ -67,30 +67,61 @@ passive observation does not mean zero measurement overhead.
 
 ## Verification checkpoint
 
-Initial candidate `candidate0` is preserved in ignored
-`.test-agent/kernel-probe/`, separately from its unmodified source/config/object
-baseline. The candidate is a copy-on-write source copy with independent inodes,
-not hardlinked mutable files.
+Verified on 2026-09-06 with GCC 15.2.0, GNU make 4.4.1, GNU binutils 2.47,
+`ARCH=x86_64`, and at most eight jobs. All build variants use their own
+out-of-tree configuration/generated files. Each occupies about 14 MiB.
 
-- Local patch application: forward dry-run against pristine source and reverse
-  dry-run against the candidate both pass with `--fuzz=0` and no offsets.
-- Initial strict checkpatch with `--no-signoff`: 0 errors, 0 warnings, 4 style
-  checks; alignment/convention review remains before the final checkpoint.
-- All four isolated build configurations pass `modules_prepare` and the targeted
-  object builds: tracing on, all tracing off, global tracing on/driver tracing
-  off, and BPF/perf tracing on. The BPF object defines the new BPF callback and
-  references `bpf_trace_run12`, exercising the maximum supported argument count.
-- The two touched files fetched from pinned trunk are byte-identical to their
-  local-base counterparts; the trunk two-file dry-run passes without offsets or
-  fuzz. No trunk compile was performed.
-- No module install/reload, clock change, live trace enablement, or router
-  operation is part of verification.
+| Candidate configuration/check | Result |
+|---|---|
+| Driver tracing on | `modules_prepare`, `wmi.o`, `trace.o`: PASS |
+| All tracing off | `modules_prepare`, `wmi.o`: PASS; no ath11k tracepoint references |
+| Global tracing on / driver tracing off | `modules_prepare`, `wmi.o`: PASS; no ath11k tracepoint references |
+| BPF/perf tracing on | `modules_prepare`, `wmi.o`, `trace.o`: PASS; new BPF callback defined and `bpf_trace_run12` referenced |
+| Compiler/build warning/error log scan | No diagnostics in the four final build logs |
+| Local forward/reverse patch dry-runs | PASS, `--fuzz=0`, no offsets |
+| Pinned-trunk two-file dry-run | PASS, `--fuzz=0`, no offsets; **not compiled** |
+| Strict checkpatch, intentional `--no-signoff` | 0 errors, 0 warnings, 0 checks |
+| Static patch/contract checks | PASS: patch exactly matches candidate; only the event and approved call added; 11 direct `u32` fields |
+| Original checkout selected before/after fingerprints | Identical |
 
-Owned scratch evidence:
-[`README.md`](/.test-agent/kernel-probe/README.md),
-[`candidate0-patch-application.log`](/.test-agent/kernel-probe/logs/candidate0-patch-application.log),
-[`candidate0-checkpatch-no-signoff.log`](/.test-agent/kernel-probe/logs/candidate0-checkpatch-no-signoff.log).
+The two touched files fetched from pinned trunk are byte-identical to their
+local-base counterparts. That establishes only this two-file application
+result, not unchanged surrounding contracts or a trunk build.
+
+The all-tracing-off `wmi.o` executable `.text` section is byte-identical to its
+unpatched baseline under the same resolved configuration. The whole ELF is not
+identical: line-number/identifier metadata changes when source lines are added.
+No `.ko`, `vmlinux`, or `Module.symvers` was produced. No install/reload, clock
+change, live trace enablement, or router operation was performed.
+
+Initial commit **`f13a5910`** preserves `candidate0`, including its four passing
+builds and four initial checkpatch style checks. The subsequent `candidate1`
+revision only aligns continuation lines and uses the same-line trace macro
+opening convention already present in `ath11k_ps_timekeeper`; fields, hook,
+and behavior are unchanged. Both candidates and the pristine source/config/
+object baseline are preserved separately using independent copy-on-write
+source files, never hardlinked mutable files.
+
+Final owned scratch evidence:
+
+- [`candidate1-final-checks1.log`](/.test-agent/kernel-probe/logs/candidate1-final-checks1.log):
+  contract, diagnostics, baseline preservation, source fingerprints and artifact checks.
+- [`candidate1-tracing-on.log`](/.test-agent/kernel-probe/logs/candidate1-tracing-on.log),
+  [`candidate1-tracing-off.log`](/.test-agent/kernel-probe/logs/candidate1-tracing-off.log),
+  [`candidate1-driver-tracing-off.log`](/.test-agent/kernel-probe/logs/candidate1-driver-tracing-off.log),
+  [`candidate1-tracing-bpf.log`](/.test-agent/kernel-probe/logs/candidate1-tracing-bpf.log):
+  complete compiler/preparation commands, config assertions, symbols and hashes.
+- [`candidate1-patch-application.log`](/.test-agent/kernel-probe/logs/candidate1-patch-application.log)
+  and [`candidate0-trunk-application.log`](/.test-agent/kernel-probe/logs/candidate0-trunk-application.log):
+  final application checks plus pinned upstream raw URLs and source checksums.
+- [`candidate1-checkpatch-no-signoff.log`](/.test-agent/kernel-probe/logs/candidate1-checkpatch-no-signoff.log):
+  strict style result. With the default sign-off check enabled, the sole error
+  is the intentionally missing `Signed-off-by`.
+
 Scratch logs are ignored and are not distributed with this tracked patch.
+An author self-review found no remaining standards or specification deviation.
+Independent nested reviewers could not be launched because the harness limits
+subagent depth; this does not replace the parent's/human's review.
 
 ## Reproduce safely
 
@@ -162,10 +193,12 @@ Makefile omits that object there. `wmi.o` checks the disabled call-site stubs.
 The `driver-tracing-off` variant leaves global tracing on; `tracing-bpf` enables
 the BPF/perf trace-generation path and must resolve `CONFIG_BPF_EVENTS=y`.
 
-Run `scripts/checkpatch.pl --no-tree --strict --no-signoff "$patchfile"`
-from the exported source. `--no-signoff` is intentional for an unsigned
-AI-generated review artifact, not a substitute for a human's eventual DCO
-review. Inspect `nm -u wmi.o` for the new tracepoint only in enabled variants;
+Run `scripts/checkpatch.pl --no-tree --strict --no-signoff - < "$patchfile"`
+from the exported source. Use **stdin**: this checkpatch version otherwise
+auto-detects a Git-tracked patch artifact as a source file and checks the patch
+text rather than its kernel changes. `--no-signoff` is intentional for an
+unsigned AI-generated review artifact, not a substitute for a human's eventual
+DCO review. Inspect `nm -u wmi.o` for the new tracepoint only in enabled variants;
 in the BPF variant, `trace.o` should contain
 `__bpf_trace_ath11k_mgmt_rx_time_raw` and reference `bpf_trace_run12`.
 
