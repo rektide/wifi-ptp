@@ -1,0 +1,35 @@
+Subject: [PATCH] wifi: cfg80211: check owner before updating management RX
+
+An overlapping management frame registration can update the existing
+registration's multicast_rx flag when the requested flag differs. That
+branch does not check the registering netlink port ID, so another socket
+can change the owner's multicast reception setting and receive success
+without acquiring a registration of its own.
+
+Only permit this update when the existing registration belongs to the
+requesting port ID. A conflicting registration from another owner then
+uses the existing EALREADY path without mutating the registration or
+triggering a driver registration update.
+
+Keep same-owner flag updates, identical-flag EALREADY behavior, prefix
+matching, new non-overlapping registrations and socket cleanup unchanged.
+No UAPI or message-routing change is needed.
+
+Prepared by OpenAI GPT-6 Astra as an unsigned review artifact.
+
+---
+diff --git a/net/wireless/mlme.c b/net/wireless/mlme.c
+--- a/net/wireless/mlme.c
++++ b/net/wireless/mlme.c
+@@ -762,7 +762,8 @@
+ 			continue;
+ 
+ 		if (memcmp(reg->match, match_data, mlen) == 0) {
+-			if (reg->multicast_rx != multicast_rx) {
++			if (reg->nlportid == snd_portid &&
++			    reg->multicast_rx != multicast_rx) {
+ 				update_multicast = true;
+ 				reg->multicast_rx = multicast_rx;
+ 				break;
+
+base-commit: 66498c75b4f8017f62d720d9b59675bdf3abce91

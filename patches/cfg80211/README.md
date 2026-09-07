@@ -6,6 +6,11 @@ condition in `cfg80211_mlme_register_mgmt()`, not a new registration API or a
 general wireless-management refactor. No CVE or privilege-escalation claim is
 made.
 
+The reviewable, unsigned
+[`0001-wifi-cfg80211-check-management-registration-owner.patch`](/patches/cfg80211/0001-wifi-cfg80211-check-management-registration-owner.patch)
+implements only that condition in `net/wireless/mlme.c`. No human sign-off is
+invented.
+
 ## Source checkpoint
 
 - **Local compile baseline:**
@@ -43,7 +48,7 @@ products live only in ignored `.test-agent/mgmt-owner/`.
    New non-overlapping registrations store `snd_portid` in `nreg->nlportid`.
    Socket-release cleanup removes registrations matching their stored port ID.
 
-The fix will require both ownership equality and a changed flag before entering
+The fix requires both ownership equality and a changed flag before entering
 the existing update branch. A conflicting other-owner request then follows the
 existing `-EALREADY` path: free the unused allocation, release the lock, do not
 mutate the registration, and do not request a driver registration update.
@@ -77,7 +82,42 @@ Before changing the guard:
   Failures are changed-flag requests by another owner across equal/prefix/empty
   matches, plus a case that skips an unrelated registration first.
 
-Guard-patch and final application/build checks are the next coherent checkpoint.
+The baseline/model checkpoint is preserved in commit **`0ff7735e`**. The guard
+and final checks are a separate coherent stage:
+
+| Final check | Result |
+|---|---|
+| Patched local `modules_prepare` and `net/wireless/mlme.o` | PASS; same resolved configuration as baseline |
+| Compiler/build diagnostics | None in either compile log |
+| Source-linked truth-table model | **59/59 PASS** after the guard |
+| Local forward and candidate reverse dry-runs | PASS, fuzz 0, no offsets |
+| Pinned-trunk file forward dry-run | PASS, fuzz 0, no offsets; **not compiled** |
+| Real apply/reverse round-trip in an owned one-file copy | PASS; recovers the pristine source |
+| Strict checkpatch via stdin with `--no-signoff` | 0 errors, 0 warnings, 0 checks |
+| Static source/patch equivalence | PASS; only the owner condition differs, exported patch matches compiled source |
+| Original checkout selected source/config/output fingerprints | Identical before/after |
+
+Each build directory occupies about 13 MiB; the source candidate uses independent
+copy-on-write files. About 58 GiB remained free. No `.ko`, `vmlinux`, or
+`Module.symvers` was produced. Author source review confirms the guard remains
+inside the existing registration lock and preserves the error/cleanup path;
+independent/human review remains required.
+
+Ignored local evidence (not distributed with the patch):
+
+- [`upstream-source.log`](/.test-agent/mgmt-owner/logs/upstream-source.log):
+  pinned raw URL, before-source checksum and unchanged trunk behavior.
+- [`model-baseline.log`](/.test-agent/mgmt-owner/logs/model-baseline.log):
+  the 11 expected pre-fix model failures.
+- [`guard-checks.log`](/.test-agent/mgmt-owner/logs/guard-checks.log):
+  59 passing patched-model cases, strict checkpatch and three dry-runs.
+- [`build-baseline.log`](/.test-agent/mgmt-owner/logs/build-baseline.log) and
+  [`build-owner0.log`](/.test-agent/mgmt-owner/logs/build-owner0.log):
+  complete preparation/compiler commands and object hashes.
+- [`source-and-roundtrip.log`](/.test-agent/mgmt-owner/logs/source-and-roundtrip.log)
+  and [`final-checks.log`](/.test-agent/mgmt-owner/logs/final-checks.log):
+  exact guard-only change, patch round-trip, diagnostic scan, configuration
+  identity and source safety checks.
 
 ### Regression model: what it does and does not establish
 
@@ -98,6 +138,10 @@ the model into an execution of the kernel function.
 # On the pristine baseline, expect exit 1 and 11 regression failures.
 patches/cfg80211/tests/owner_model.py \
   .test-agent/kernel-probe/source-archive-66498c75/net/wireless/mlme.c
+
+# On the compiled candidate, expect exit 0 and all 59 cases passing.
+patches/cfg80211/tests/owner_model.py \
+  .test-agent/mgmt-owner/source-owner0/net/wireless/mlme.c
 ```
 
 Existing KUnit support was inspected: `net/wireless/tests/util.{h,c}` provides
@@ -107,6 +151,62 @@ are not exported to that module. A real fixture-based test would need additional
 test visibility or build integration plus wdev/lifecycle setup and an executable
 test kernel. Those changes and a full test-kernel build are not included merely
 to support this bounded guard. No KUnit execution is claimed.
+
+## Reproduce the isolated object build
+
+This Bash recipe, from the project root, uses an **unused** owned scratch path.
+It requires the available GCC 15/binutils/make and kernel host-build prerequisites
+(including flex, bison, bc and objtool development libraries). It installs
+nothing. Never run a cleaning target or build with `-C /usr/local/src/linux`.
+If archive/copy/build fails, stop and preserve the attempt rather than reset or
+clean the original source.
+
+```bash
+set -euo pipefail
+repo=$PWD
+work="$repo/.test-agent/mgmt-owner/reproduce-new"
+patchfile="$repo/patches/cfg80211/0001-wifi-cfg80211-check-management-registration-owner.patch"
+config="$repo/patches/cfg80211/configs/x86_64-minimal.fragment"
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1
+df -h "$repo"
+test ! -e "$work"
+mkdir -p "$work/pristine" "$work/logs" "$work/tmp"
+git -C /usr/local/src/linux archive 66498c75b4f8017f62d720d9b59675bdf3abce91 |
+  tar -x --no-same-owner -C "$work/pristine"
+# Independent copy-on-write files where supported; never use hardlinks.
+cp --reflink=auto -a "$work/pristine" "$work/patched"
+patch -d "$work/pristine" --dry-run --batch --fuzz=0 -p1 < "$patchfile"
+patch -d "$work/patched" --batch --fuzz=0 -p1 < "$patchfile"
+patch -d "$work/patched" --dry-run --reverse --batch --fuzz=0 -p1 < "$patchfile"
+"$work/pristine/scripts/checkpatch.pl" --no-tree --strict --no-signoff - < "$patchfile"
+
+run_make() {
+  env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$work/tmp" LC_ALL=C \
+    GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 \
+    KBUILD_BUILD_USER=mgmt-owner KBUILD_BUILD_HOST=offline \
+    KBUILD_BUILD_TIMESTAMP='2026-09-06 00:00:00 +0000' KBUILD_BUILD_VERSION=1 \
+    make -C "$src" O="$out" ARCH=x86_64 \
+    CC=/usr/bin/gcc-15 HOSTCC=/usr/bin/gcc-15 LOCALVERSION= -j8 "$@"
+}
+for variant in pristine patched; do
+  src="$work/$variant"
+  out="$work/build-$variant"
+  mkdir "$out"
+  run_make KCONFIG_ALLCONFIG="$config" allnoconfig > "$work/logs/$variant-config.log" 2>&1
+  while IFS= read -r setting; do
+    grep -Fx -- "$setting" "$out/.config"
+  done < <(grep '^CONFIG_' "$config")
+  run_make V=1 modules_prepare > "$work/logs/$variant-prepare.log" 2>&1
+  run_make V=1 net/wireless/mlme.o > "$work/logs/$variant-mlme.log" 2>&1
+done
+"$repo/patches/cfg80211/tests/owner_model.py" "$work/patched/net/wireless/mlme.c"
+```
+
+Use **stdin** for checkpatch: this version can otherwise treat a Git-tracked
+`.patch` argument as source text rather than the patch it contains.
+`--no-signoff` is intentional for this unsigned AI-authored review artifact;
+a human's eventual DCO review is separate. The minimal config enables cfg80211
+as a module without a hardware driver, so no radio is needed for these builds.
 
 ## Safety and deployment boundary
 
