@@ -18,6 +18,8 @@ class CommandRunner:
     """Bounded, shell-free command observations; dependencies can be injected."""
 
     def __init__(self, timeout=5.0, which=shutil.which, execute=subprocess.run):
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be a positive finite number")
         self.timeout = timeout
         self.which = which
         self.execute = execute

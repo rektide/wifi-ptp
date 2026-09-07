@@ -83,6 +83,29 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(collection["visibility"], "unknown")
             self.assertIsNotNone(collection["error"])
 
+    def test_phy_without_a_network_interface_is_still_observed(self):
+        phy = self.sysfs / "class" / "ieee80211" / "phy7"
+        phy.mkdir()
+        (phy / "index").write_text("7\n")
+
+        report = inventory.collect_inventory(sysfs_root=self.sysfs, runner=self.runner)
+
+        self.assertEqual(report["wireless"]["interfaces"]["visibility"], "none_visible")
+        self.assertEqual(report["wireless"]["phys"]["visibility"], "observed")
+        self.assertEqual(report["wireless"]["phys"]["items"][0]["name"], "phy7")
+        self.assertEqual(self.execute.call_count, 1)
+
+    def test_uninspectable_wireless_markers_make_interface_visibility_unknown(self):
+        (self.sysfs / "class" / "net" / "wlan0").mkdir()
+        with patch.object(Path, "resolve", side_effect=PermissionError("fixture denied")):
+            report = inventory.collect_inventory(sysfs_root=self.sysfs, runner=self.runner)
+
+        interfaces = report["wireless"]["interfaces"]
+        self.assertEqual(interfaces["status"], "partial")
+        self.assertEqual(interfaces["visibility"], "unknown")
+        self.assertEqual(interfaces["unclassified"][0]["name"], "wlan0")
+        self.assertEqual(self.execute.call_count, 1)
+
     def test_missing_utilities_leave_sysfs_findings_and_unavailable_command_records(self):
         self.wireless_fixture()
         runner = inventory.CommandRunner(which=lambda name: None, execute=self.execute)
@@ -205,8 +228,30 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(report["kernel_source"]["makefile"]["reported_release"], "7.2.0")
         self.assertEqual(report["kernel_source"]["makefile"]["fields"]["NAME"], "Fixture")
 
+    def test_missing_or_nonliteral_source_identity_stays_unknown(self):
+        runner = inventory.CommandRunner(which=lambda name: None, execute=self.execute)
+        for text in (None, "VERSION = $(shell must-not-run)\nPATCHLEVEL = 2\n"
+                           "SUBLEVEL = 0\nEXTRAVERSION =\n"):
+            with self.subTest(text=text):
+                if text is not None:
+                    (self.root / "Makefile").write_text(text)
+                report = inventory.collect_inventory(
+                    sysfs_root=self.sysfs, runner=runner, kernel_source=self.root
+                )
+                identity = report["kernel_source"]
+                self.assertEqual(identity["makefile"]["release_status"], "unknown")
+                self.assertIsNone(identity["makefile"]["reported_release"])
+                self.assertEqual(identity["git"]["revision"]["status"], "unavailable")
+        self.execute.assert_not_called()
+
 
 class CommandRunnerTests(unittest.TestCase):
+    def test_api_rejects_nonpositive_or_unbounded_timeouts(self):
+        for timeout in (0, -1, float("nan"), float("inf")):
+            with self.subTest(timeout=timeout):
+                with self.assertRaises(ValueError):
+                    inventory.CommandRunner(timeout=timeout)
+
     def test_git_identity_ignores_inherited_repository_and_trace_overrides(self):
         execute = Mock(return_value=subprocess.CompletedProcess([], 0, "hash\n", ""))
         runner = inventory.CommandRunner(which=lambda name: "/fixture/bin/" + name,
