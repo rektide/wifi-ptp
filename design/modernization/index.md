@@ -26,6 +26,9 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 - [Original Wi-PTP and deployment audit](/design/modernization/protocol0.gpt6a.md):
   historical ABI/clock shortcuts, AP versus PTP roles, partial-endpoint benefits,
   one-way limits, and practical alternative synchronization modes.
+- [Adjacent Rust peer-measurement course](/design/modernization/pmsr-next1.gpt6a.md):
+  how typed PMSR/FTM can open another measurement route, and why result timestamps,
+  extended-ACK cookies and same-socket event handling need distinct treatment.
 
 ## Tools and experiments
 
@@ -40,6 +43,13 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 The Rust netlink transport work belongs in `/home/rektide/src/wl-nl80211-nan`;
 `/home/rektide/src/nan-rs` remains its protocol/design coordination hub. This
 repository should not grow a duplicate private netlink stack.
+
+## General practice
+
+- [Rekon: Chase the future](file:///home/rektide/src/rekon/praxis/README.md):
+  the user's direction generalized into praxis—current upstream bearings,
+  opportunity-opening implementation, and durable alternate courses without
+  turning unknown capabilities into promises.
 
 ## Historical implementation
 

@@ -306,7 +306,7 @@ This preserves relative-time and partial-endpoint improvements without committin
 
 ## Historical local implementation
 
-[R]: /README.md#L14
+[R]: https://github.com/zlab-pub/wifi-ptp/blob/2d45217058dbba429dcbc4517c83a601a39efac5/README.md#L14-L79
 [A-build]: /ath9k.diff#L1
 [A-clock]: /ath9k.diff#L441
 [A-phc]: /ath9k.diff#L555

@@ -34,6 +34,25 @@ successful JSON report exits 0 **even when observations are missing or commands
 fail**. Invalid CLI arguments exit 2. Unexpected collector/output errors remain
 ordinary Python errors rather than being disguised as successful inventories.
 
+### OpenWrt without Python
+
+Do not install Python merely to run this collector if the router does not already
+have it. The Rust netlink instruments under development in
+`/home/rektide/src/wl-nl80211-nan` are the preferred reusable capability path.
+For a small manual read-only starting report on the controlled OpenWrt router:
+
+```sh
+ubus call system board
+iw phy
+```
+
+Record missing commands and failures as such. `system board` helps identify the
+actual image/kernel/model; `iw phy` reports advertisements, not timestamp accuracy.
+Review identifying details before sharing. Do **not** substitute a full wireless
+configuration dump, which may disclose credentials. These commands neither
+enable FTM/timestamping nor prove that the local source tree matches OpenWrt's
+kernel/backport/firmware stack. No router commands were executed in this session.
+
 No `sudo`, installation, interface configuration, scanning, driver reload,
 packet transmission experiment, PHC opening, or clock adjustment is performed.
 The only external commands are:
