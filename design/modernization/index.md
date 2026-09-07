@@ -46,6 +46,10 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 - [Rust timing implementation report](file:///home/rektide/src/nan-rs/.design/timing/implementation0.gpt6a.md):
   generic nl80211 timestamp control, read-only capability inspector, pinned wire
   evidence and feature-matrix tests in `wl-nl80211-nan`.
+- [Rust PMSR/FTM capability implementation](file:///home/rektide/src/nan-rs/.design/timing/capabilities1.gpt6a.md):
+  completed typed discovery, nonrecursive nested schemas, header/emitter ABI
+  reconciliation and the final 178-test checkpoint; active measurements remain
+  outside this slice.
 - [Passive ath11k RX timing patch](/patches/ath11k/README.md): two-file diagnostic
   patch, four targeted build configurations, trunk application check and explicit
   OpenWrt/runtime proof boundaries.

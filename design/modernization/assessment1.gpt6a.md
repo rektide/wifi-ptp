@@ -72,7 +72,9 @@ The [implementation report](file:///home/rektide/src/nan-rs/.design/timing/imple
 
 Keep default ACK forwarding for the current convenience request: the library's shared adapter classifies an explicitly forwarded successful ACK as `NetlinkError { code: None }`. This documented existing limitation is separate from the future ACK-aware PMSR request path; no global transport behavior was silently changed.
 
-**Current bounded follow-on:** decode PMSR/FTM capability advertisements so the inspector can explain usable capabilities instead of only printing their raw hex. Active ranging requests, successful-ACK cookies, results and session ownership remain a separate slice. [PMSR opportunity and source requirements](/design/modernization/pmsr-next1.gpt6a.md)
+**Completed follow-on:** the inspector now decodes PMSR/FTM capability advertisements rather than leaving them as raw hex. Separate envelope, family, FTM, role and ranging-type schemas preserve unknown data, duplicates and absent versus zero values. Actual emitted-u8 and documented-u32 antenna counts retain their original widths; role-limit IDs retain their correct nested meaning. Active ranging requests, successful-ACK cookies, results and session ownership remain a separate slice. [Capability implementation report](file:///home/rektide/src/nan-rs/.design/timing/capabilities1.gpt6a.md) · [PMSR opportunity and source requirements](/design/modernization/pmsr-next1.gpt6a.md)
+
+The final Rust checkpoint is `f74804e5`: **178 default tests, 171 no-default, 171 smol, 2 doctests**, with passing Clippy, feature/example checks and changed-file formatting. In addition to the two pre-existing whole-tree formatting differences, strict rustdoc reports six pre-existing broken links outside timing; these were deliberately left untouched. Source-derived fixtures and a no-wiphy runtime check are not radio validation. Parent review covered the nonrecursive schema boundaries, mixed widths, namespace collisions, opaque peer/result retention and inspector semantics; the capability-only slice is complete.
 
 ## ath11k kernel patch
 
