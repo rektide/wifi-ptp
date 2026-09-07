@@ -58,6 +58,7 @@ Byte comparisons against `/usr/local/src/linux` cover **59 downloaded Linux file
 | Intel new MLD regulatory | `mld/regulatory.c` | One allocator replacement, no timing change |
 | MediaTek selected drivers | `mt76/{mac80211.c,mt76.h,mt792x_core.c}`, `mt7615/main.c`, `mt7915/{main,mac}.c`, `mt7921/{main,mac}.c`, `mt7996/{main,mac}.c`, `mt7925/mac.c` | **All byte-identical** |
 | MediaTek MT7925 ops/control | `mt7925/main.c` | One allocation replaced with `kzalloc_obj()`, no timing change |
+| Base IPQ8074 device tree | `arch/arm64/boot/dts/qcom/ipq8074.dtsi` | **Byte-identical**; OpenWrt adds its WLAN node through a downstream patch |
 | Kernel Makefile | `Makefile` | Version/release/build-related changes; actual version above |
 
 The nl80211 diff replaces two `kcalloc()` calls and one flexible `kzalloc()` call with typed allocation helpers in NAN schedule parsing. It shifts later line numbers by three but leaves `nl80211_set_hw_timestamp()` and timestamp event formatting unchanged. [Trunk NAN allocation region][nl-nan-delta] The MediaTek difference is `mlink = kzalloc_obj(*mlink)` at `mt7925/main.c:1108`; the Intel regulatory difference is a similarly typed allocation at `mld/regulatory.c:517`. [MT7925 changed site][mt7925-delta] [Intel changed site][iwl-reg-delta]
@@ -181,7 +182,7 @@ Sources: [MVM advertisements][iwl-mvm-caps], [MVM control/ops][iwl-mvm-control],
 
 ## New MLD driver: management timing is concrete; PMSR needs an advertisement gate
 
-The separate `iwlwifi/mld/` implementation sets `wiphy->hw_timestamp_max_peers = 1` in its wiphy setup, registers `set_hw_timestamp`, sends the same timing-configuration command, and handles frame/ACK timing notifications through its PHC adjustment mapping. It also registers a PHC from `iwl_mld_start()` in `mld/mld.c:486`. [MLD setup/control][iwl-mld-control] [MLD time-sync implementation][iwl-mld-timesync] [MLD PHC][iwl-mld-ptp] [MLD startup][iwl-mld-start]
+The separate `iwlwifi/mld/` implementation sets `wiphy->hw_timestamp_max_peers = 1` in its wiphy setup, registers `set_hw_timestamp`, sends the same timing-configuration command, and handles frame/ACK timing notifications through its PHC adjustment mapping. It also registers a PHC from `iwl_op_mode_mld_start()` in `mld/mld.c:486`. [MLD capability advertisement][iwl-mld-caps] [MLD control][iwl-mld-control] [MLD time-sync implementation][iwl-mld-timesync] [MLD PHC][iwl-mld-ptp] [MLD startup][iwl-mld-start]
 
 There is a useful **reachable-versus-declared warning even in this more capable sibling**: the new MLD driver has `start_pmsr`/`abort_pmsr` ops and a real FTM request/result implementation, but this study found **no `pmsr_capa` advertisement in its production source**. `nl80211_pmsr_start()` returns `-EOPNOTSUPP` when the wiphy capability pointer is absent. Consequently, do **not** declare MLD standard PMSR ready based only on the callbacks; inspect `GET_WIPHY` and treat this as a specific follow-up gap. [MLD callbacks][iwl-mld-control] [MLD FTM implementation][iwl-mld-ftm] [nl80211 PMSR gate][pmsr-gate]
 
@@ -288,6 +289,7 @@ Linux links below are pinned to `df2908090cda368b01ff43709f51890076c56157`; Open
 [iwl-mvm-ptp]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mvm/ptp.c#L209-L317
 [iwl-mvm-fw]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mvm/fw.c#L1908-L1918
 [iwl-mvm-ftm]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mvm/ftm-initiator.c#L1330-L1432
+[iwl-mld-caps]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mld/mac80211.c#L353-L369
 [iwl-mld-control]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mld/mac80211.c#L2830-L2987
 [iwl-mld-timesync]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mld/time_sync.c#L28-L239
 [iwl-mld-ptp]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/intel/iwlwifi/mld/ptp.c#L279-L316
