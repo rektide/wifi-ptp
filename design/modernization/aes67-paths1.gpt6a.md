@@ -137,7 +137,7 @@ High-quality ASRC is not inherently an unacceptable compromise; it is an **expli
 
 # Practical courses and how they fit
 
-These are distinct courses, not a requirement to implement all of them. They share an observation format and an audio test harness, not necessarily one protocol or one clock implementation.
+These are distinct courses, not a requirement to implement all of them. They can share an observation format and an audio test harness, not necessarily one protocol or one clock implementation. That shared harness is a proposed next experiment, not a deliverable of this research pass.
 
 ```mermaid
 flowchart LR
@@ -182,7 +182,7 @@ This is the most direct interoperability target: standard PTP messages and usabl
 
 ## Course C — managed TM/FTM timing channel, mapped into an audio endpoint
 
-The newly completed Rust peer-control primitive is a low-cost entry: inventory peer limits, then—on separately authorized hardware—enable timing for one chosen peer and retain the complete existing management-frame events. **The control operation does not create a measurement session or supply a protocol engine by itself.** Preserve frame/ACK timestamps, cookie/dialog token, peer, local clock generation, payload, validity and host receipt time. [Direction], [Interfaces], [NL-timestamps]
+The selected Rust peer-control implementation is a low-cost entry: inventory peer limits, then—on separately authorized hardware—enable timing for one chosen peer and retain the complete existing management-frame events. **The control operation does not create a measurement session or supply a protocol engine by itself.** Preserve frame/ACK timestamps, cookie/dialog token, peer, local clock generation, payload, validity and host receipt time. [Direction], [Interfaces], [NL-timestamps]
 
 The nl80211 contract is precise: on TX status, TX timestamp means **frame TX** and RX timestamp means **ACK RX**; on RX notification, RX means **frame RX** and TX means **ACK TX**. These are device-clock nanoseconds, potentially reset by device/firmware restart. They are not automatically in the Ethernet GM's domain. [NL-timestamps]
 
@@ -249,7 +249,7 @@ The **three-condition bench** is especially valuable:
 
 The comparison reference must **not secretly discipline the clock under test** in the third condition. Record clock-writer ownership and routing so that an Ethernet cable does not accidentally turn a wireless-timing experiment back into wired synchronization.
 
-Keep a compact, domain-grouped capture bundle: `manifest.json`, `clock/observations.jsonl`, `radio/events.jsonl`, `media/rtp.jsonl`, and `audio/status.jsonl`. Preserve raw clocks and generation IDs; store derived fits separately with assumptions. Until a valid cross-clock mapping exists, report interarrival variation and sequence loss—not falsely precise one-way latency. The protocol/application experiments belong with `nan-rs` coordination; this repository retains the radio/PTP research and driver evidence rather than becoming another audio framework.
+Keep a compact, domain-grouped capture bundle: `manifest.json`, `clock/observations.jsonl`, `radio/events.jsonl`, `media/rtp.jsonl`, and `audio/status.jsonl`. Preserve raw clocks and generation IDs; store derived fits separately with assumptions. Until a valid cross-clock mapping exists, report interarrival variation and sequence loss—not falsely precise one-way latency. Keep generic Linux transport in `wl-nl80211-nan` and NAN-specific protocol/session integration in `nan-rs`. Timing/audio observation consumers need their own appropriate domain owner; they are not automatically NAN code. This repository can coordinate radio/PTP evidence, patches and experiment tools while reusing existing audio engines instead of absorbing or rewriting them.
 
 # Bolder forks worth preserving
 

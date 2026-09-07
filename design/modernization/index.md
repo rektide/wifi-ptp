@@ -20,6 +20,10 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Device and protocol evidence
 
+- [Current trunk, RAX120 v2, Intel and MediaTek](/design/modernization/trunk1.gpt6a.md):
+  pinned Linux 7.3-rc2 comparison, source-owned IPQ8074/AHB board mapping,
+  OpenWrt's separate backports/firmware composition, and distinct backend
+  opportunities. The relevant ath11k paths and timestamp-control ABI are unchanged.
 - [ath11k timing audit](/design/modernization/ath11k0.gpt6a.md): reachable RX/TX
   metadata, missing clock/packet contracts, chip differences, FTM responder
   control, and the smallest passive probe against the exact local baseline.
@@ -29,6 +33,10 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 - [Adjacent Rust peer-measurement course](/design/modernization/pmsr-next1.gpt6a.md):
   how typed PMSR/FTM can open another measurement route, and why result timestamps,
   extended-ACK cookies and same-socket event handling need distinct treatment.
+- [AES67 paths and audio-clock experiments](/design/modernization/aes67-paths1.gpt6a.md):
+  network clocks, RTP sample time, physical audio clocks and packet deadlines;
+  reusable PipeWire/GStreamer machinery and a three-condition bench that separates
+  Wi-Fi delivery from Wi-Fi timing.
 
 ## Tools and experiments
 
