@@ -236,6 +236,7 @@ We can now authorize **less speculative implementation**, not a broader capabili
 - [ath11k source audit](/design/modernization/ath11k0.gpt6a.md): detailed timestamp provenance and passive patch specification; this document establishes that the relevant code remains unchanged on pinned current trunk.
 - [Linux interface analysis](/design/modernization/linux-interfaces0.gpt6a.md): complementary PHC versus ordinary socket versus management timestamping contract; do not collapse these because a device supports one.
 - [Protocol/deployment audit](/design/modernization/protocol0.gpt6a.md): one-way/two-way and path-delay limits remain applicable even with both endpoints and AP under control.
+- [PMSR next seam](/design/modernization/pmsr-next1.gpt6a.md): owns capability/result typing, the coarse `CLOCK_BOOTTIME` result-time caveat, successful extended-ACK cookies, and request-socket/early-event correlation. Its inspected `nl80211.h` and `net/wireless/pmsr.c` are byte-identical on this pinned trunk; the separate Rust dependency audit is not duplicated here.
 
 # Primary-source references
 
@@ -305,3 +306,11 @@ Linux links below are pinned to `df2908090cda368b01ff43709f51890076c56157`; Open
 [mt7925-rx]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/mediatek/mt76/mt7925/mac.c#L499-L522
 [mt7996-rx]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/mediatek/mt76/mt7996/mac.c#L557-L580
 [mt76-status]: https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/net/wireless/mediatek/mt76/mac80211.c#L1274-L1297
+
+# Addendum: master is the checkpoint, not a permanent ceiling
+
+The user's follow-up clarifies that **`torvalds/master` is the requested trunk checkpoint**, not the furthest acceptable source of a consequential timing/FTM/NAN capability. This bounded report inspected the master and OpenWrt pins above; **it did not inspect or pin canonical `wireless-next`** and therefore makes no claim about capabilities pending there.
+
+If a focused follow-up finds a material opportunity only on canonical `wireless-next`—for example, a missing capability advertisement becoming reachable—preserve it as a **distinct candidate baseline** with the verified canonical repository URL, exact branch/ref, commit hash, observed date/version, changed source paths, and capability delta. Do not relabel that candidate as present in master, silently substitute it for the router's backports, or describe a master-only absence as a permanent hardware/backend limitation.
+
+No additional tree survey is undertaken under this clarification. The immediate recommendation remains the verified Rust management-timestamp control, followed by capability-led experiments. For PMSR, use the [parent's next-seam analysis](/design/modernization/pmsr-next1.gpt6a.md) rather than repeating its ACK/dependency investigation; this report contributes the current-master source-equivalence check and the separate Intel MLD advertisement warning.
