@@ -55,6 +55,8 @@ receive_time - transmit_time = clock_offset + forward_path_delay
 
 One unknown measurement cannot separate those two unknowns. Known/bounded delay, shared reception of the same beacon, or occasional two-way calibration can make a useful service. Rate tracking can also be useful when delay is sufficiently stable. AP beacon TSF is not inherently UTC/TAI. **Two-step PTP** means a later Follow_Up carries the TX timestamp; it is not the same distinction as **two-way** delay measurement. [Protocol/deployment audit](/design/modernization/protocol0.gpt6a.md)
 
+A promising separate course could require less new AP code: existing FTM-responder firmware may supply remote event times in raw FTM frames, while a capable client's management events supply local frame/ACK times. Keep those frames and investigate their exact units, pairing and clock domain rather than retaining only RTT. This is a [bounded synchronization hypothesis](/design/modernization/pmsr-next1.gpt6a.md#addendum-keep-raw-ftm-frames-not-only-range-summaries), not an implemented offset estimator or a claim that the new control alone provides PTP.
+
 # Implemented instruments and their actual claims
 
 ## Rust standard-interface work
