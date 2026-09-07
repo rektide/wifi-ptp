@@ -11,13 +11,20 @@ Developer Certificate of Origin sign-off has been invented.
   `66498c75b4f8017f62d720d9b59675bdf3abce91` (its Makefile reports 7.2.0),
   exported from `/usr/local/src/linux` without changing that checkout.
 - **Separate pinned trunk comparison:**
-  `df2908090cda368b01ff43709f51890076c56157`. A two-file application check is
-  not a trunk build or a complete timing-contract audit.
+  `df2908090cda368b01ff43709f51890076c56157`, verified as **Linux 7.3-rc2** in
+  the [trunk audit](/design/modernization/trunk1.gpt6a.md). Our two-file application
+  check is not a trunk build; the separate audit owns the broader source comparison.
 - **Intended hardware investigation:** Netgear **RAX120 v2 running OpenWrt**.
-  The exact SoC/radio revisions, firmware, OpenWrt kernel/backports, and local
-  patch stack are not yet verified. An IPQ807x identification remains tentative.
-  The x86-64/PCI compile configuration below is source-compatibility coverage,
-  **not** a router build or runtime test.
+  Primary OpenWrt sources establish the board's **IPQ8074/hw2.0 AHB ath11k**
+  family, **aarch64** target, and enabled host monitor-support gate. These
+  source-level identities do not prove firmware timing behavior on the actual
+  unit. The inspected OpenWrt main at `fe4bb132561130e85cc87f27691e55ca9ac5cd20`
+  uses qualcommax **kernel 6.18 + wireless backports 7.2 release 2 + downstream
+  patches**, not the unmodified local kernel or Linux 7.3-rc2. The installed
+  router's exact build, firmware and patch stack still need inventory. See the
+  [primary-source board/stack mapping](/design/modernization/trunk1.gpt6a.md#3-rax120-v2-primary-source-identity-not-a-guessed-pci-chipset).
+  Our x86-64/PCI configuration is source-compatibility coverage, **not** an
+  aarch64/AHB router build or runtime test.
 
 Only `drivers/net/wireless/ath/ath11k/trace.h` and `wmi.c` change. The hook is in
 `ath11k_pull_mgmt_rx_params_tlv()`, immediately after the existing frame-fit
@@ -86,7 +93,10 @@ out-of-tree configuration/generated files. Each occupies about 14 MiB.
 
 The two touched files fetched from pinned trunk are byte-identical to their
 local-base counterparts. That establishes only this two-file application
-result, not unchanged surrounding contracts or a trunk build.
+result, not unchanged surrounding contracts or a trunk build. Independently,
+the [trunk audit](/design/modernization/trunk1.gpt6a.md#1-local-to-trunk-delta-no-new-ath11k-time-provider-appeared)
+compared all 18 selected ath11k files, including the two touched here, and found
+them byte-identical. Neither result is an OpenWrt backports/patch-stack build.
 
 The all-tracing-off `wmi.o` executable `.text` section is byte-identical to its
 unpatched baseline under the same resolved configuration. The whole ELF is not
@@ -213,8 +223,11 @@ or capture, obtain:
 1. **Exact device/software inventory:** RAX120 v2 board identity; actual SoC and
    radio IDs/revisions; bus and pdev/radio mapping; OpenWrt release/build commit,
    kernel/backports/ath11k source revisions and patches; firmware and board-data
-   identity; resolved tracing configuration. The product label alone is not a
-   firmware capability claim.
+   identity; resolved tracing configuration. Use the source-proven
+   IPQ8074/hw2.0 AHB mapping as the expected family, not a replacement for
+   inventory of the running unit. OpenWrt exposes driver tracing through
+   `CONFIG_PACKAGE_MAC80211_TRACING`; verify the actual package/kernel config
+   rather than use the x86-64/PCI fragment as a router recipe.
 2. **An operator-approved build/recovery plan** for that exact OpenWrt source
    stack. Check this patch against the actual files and cross-compile/link the
    relevant modules before considering installation. The local x86-64 result
@@ -233,6 +246,10 @@ or capture, obtain:
    provide frame context in a separately approved, privacy-controlled session,
    but its offline decoder and byte-order/length validation are another slice.
    Adjacent host trace times alone are not proof of a frame or radio-clock join.
+   If the source-supported monitor path is used as a second view, account for
+   the [OpenWrt monitor length/flag/warning changes](/design/modernization/trunk1.gpt6a.md#downstream-monitor-behavior-must-be-part-of-the-experiment)
+   before assuming frame positions, loss rates or host-delivery behavior match
+   unmodified upstream code.
 6. **Later controlled state changes:** test association, channel changes,
    power-state changes and firmware recovery only when individually authorized.
    Keep epochs separate. Measuring host delivery time alongside raw words does
@@ -249,6 +266,10 @@ claimed.
 - [Current direction](/design/modernization/direction1.gpt6a.md): Rust netlink
   work is the higher-priority opportunity; preserve upstream-trunk and OpenWrt
   paths without relabeling the local compile proof.
+- [Trunk and RAX120 v2 audit](/design/modernization/trunk1.gpt6a.md): independently
+  establishes Linux 7.3-rc2, unchanged inspected ath11k source, primary OpenWrt
+  IPQ8074/hw2.0 AHB/aarch64 mapping, host monitor support, and the distinct
+  kernel/backports/downstream-patch composition.
 - [Linux interface contract](/design/modernization/linux-interfaces0.gpt6a.md):
   raw observations, PHCs, management timing, and ordinary packet timestamps are
   distinct capabilities.
