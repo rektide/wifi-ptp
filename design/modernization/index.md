@@ -9,9 +9,15 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Scope and Linux architecture
 
-- **[Start here: synthesized assessment and current course](/design/modernization/assessment1.gpt6a.md)**:
+- **[Start here: where we are and the next tools](/design/modernization/overview2.gpt6a.md)**:
+  usable wl APIs, the isolated timing workspace, raw management and PHC observation,
+  and what still separates those instruments from a synchronization service.
+- [Synthesized assessment and enduring courses](/design/modernization/assessment1.gpt6a.md):
   what is implemented, who needs endpoint changes, one-way limits, backend
   opportunities, the AES67 bench and the alternate courses worth preserving.
+- [Raw management / PHC implementation brief](/design/modernization/observation2.gpt6a.md):
+  current authorization, corrected RX/TX event routing, common clock vocabulary
+  and conservative live-operation boundaries.
 - [Current direction and opportunity map](/design/modernization/direction1.gpt6a.md):
   user clarification, immediate Rust netlink priority, all-Linux topology, AES67,
   trunk tracking, and preserved alternative courses.
@@ -43,6 +49,9 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Tools and experiments
 
+- [What wl-nl80211 is useful for](file:///home/rektide/src/wl-nl80211-timing/design/timing/buildout0.gpt6a.md):
+  a library-wide API/example map, event-route correction, and useful non-PTP
+  build-out options, pinned to the completed baseline.
 - [Rust timing implementation report](file:///home/rektide/src/nan-rs/.design/timing/implementation0.gpt6a.md):
   generic nl80211 timestamp control, read-only capability inspector, pinned wire
   evidence and feature-matrix tests in `wl-nl80211-nan`.
@@ -61,9 +70,11 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 ./tools/inventory/inventory.py --kernel-source /usr/local/src/linux
 ```
 
-The Rust netlink transport work belongs in `/home/rektide/src/wl-nl80211-nan`;
-`/home/rektide/src/nan-rs` remains its protocol/design coordination hub. This
-repository should not grow a duplicate private netlink stack.
+The new generic wireless build-out is in the **`/home/rektide/src/wl-nl80211-timing`**
+jj workspace. `/home/rektide/src/wl-nl80211-nan` preserves the completed NAN/timing
+checkpoint in the shared wl repository; `/home/rektide/src/nan-rs` remains the NAN
+protocol/design neighbor. This repository should not grow a duplicate private
+netlink stack; its independent PHC I/O belongs to the clock-observation domain.
 
 ## General practice
 
