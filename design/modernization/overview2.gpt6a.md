@@ -10,6 +10,12 @@ tags: [wiptpn, overview, rust, nl80211, phc, management, aes67]
 
 # Bottom line
 
+> **Latest coordination gate:** the user requested a short wrap-up and a fresh
+> course/model-budget decision. Existing threads may finish; no new agents,
+> reviews or implementation slices should start. The separate PHC Rust home is
+> now [`~/src/ptp-rs`](file:///home/rektide/src/ptp-rs/README.md), with a committed
+> transfer brief. Its completed code still awaits a gated import from this repo.
+
 **We are not nowhere. We have a useful Wi-Fi transport library and tested timing/discovery primitives. We do not yet have a measured Wi-Fi synchronization service.** The next work turns the primitives into usable observation tools rather than inventing another netlink stack or pretending that a PHC alone is the destination.
 
 The user's current direction is raw management-frame work, use of existing onboard PTP clocks, an isolated wl workspace, and parent-selected sequencing. The [observation brief](/design/modernization/observation2.gpt6a.md) records the authorized boundaries. This overview is the current entry point; [assessment1](/design/modernization/assessment1.gpt6a.md) retains the deeper AP/station, one-way and AES67 opportunity analysis.
@@ -34,7 +40,8 @@ The completed shared baseline is `f74804e5`, with **178 default tests, 171 no-de
 |---|---|
 | **`~/src/wl-nl80211-timing`** | New jj workspace for generic wireless observation/build-out, based on the completed timing/capability tip |
 | `~/src/wl-nl80211-nan` | Preserved completed NAN/timing baseline; not the directory being changed by the new recorder work |
-| **`~/src/wifi-ptp-now`** | Canonical `wiptpn` tracker, kernel patches, clock/radio coordination, and the independent PHC observer |
+| **`~/src/wifi-ptp-now`** | Canonical `wiptpn` tracker, kernel patches and coordination; temporarily retains the completed PHC code pending transfer |
+| **`~/src/ptp-rs`** | New canonical home for Rust PHC/PTP device work; README/effort handoff committed, code import gated |
 | `~/src/nan-rs` | NAN protocol work and prior design/verification reports; not a mandatory dependency for generic Wi-Fi timing |
 | `~/src/rekon/praxis` | General [Chase the future](file:///home/rektide/src/rekon/praxis/README.md) method, not a duplicate product tracker |
 
