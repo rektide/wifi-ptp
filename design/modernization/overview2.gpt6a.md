@@ -15,6 +15,9 @@ tags: [wiptpn, overview, rust, nl80211, phc, management, aes67]
 > reviews or implementation slices should start. The separate PHC Rust home is
 > now [`~/src/ptp-rs`](file:///home/rektide/src/ptp-rs/README.md), with a committed
 > transfer brief. Its completed code still awaits a gated import from this repo.
+> **All existing threads have now returned committed author checkpoints.** Parent
+> review, PHC import and any further implementation remain paused for the next
+> course/budget decision.
 
 **We are not nowhere. We have a useful Wi-Fi transport library and tested timing/discovery primitives. We do not yet have a measured Wi-Fi synchronization service.** The next work turns the primitives into usable observation tools rather than inventing another netlink stack or pretending that a PHC alone is the destination.
 
@@ -51,7 +54,7 @@ The two wl directories share repository history but have separate working copies
 
 ## 1. Raw management observation
 
-**In implementation at this checkpoint:** bounded JSONL capture and socket-free replay, keeping raw frame/netlink data, optional hardware timestamps and explicit host observation time.
+**Author checkpoint committed; parent review pending:** bounded JSONL capture and socket-free replay, keeping raw frame/netlink data, optional hardware timestamps and explicit host observation time. See the [recorder report and cold-start handoff](file:///home/rektide/src/wl-nl80211-timing/design/timing/management0.gpt6a.md), commits `eeb428a3`, `32b888f6`, `5eed4d5f`. No live capture or registration was run. Safe help: `cargo run --example management -- --help` in the timing workspace.
 
 There are three distinct event routes:
 
@@ -65,7 +68,7 @@ No active FTM requests, frame transmissions, timestamp enablement, AP reconfigur
 
 ## 2. Existing PHC observation
 
-**In implementation at this checkpoint:** enumerate existing `/dev/ptpN` devices, read capabilities/time, and retain supported system-device offset observations. The selected clock is opened read-only; no clock or PPS/pin setting is changed.
+**Author checkpoint committed; parent review and transfer pending:** enumerate existing `/dev/ptpN` devices, read capabilities/time, and retain supported system-device offset observations. The selected clock is opened read-only; no clock or PPS/pin setting is changed. See the [observer report](/design/modernization/phc-observer2.gpt6a.md) and the new [ptp-rs transfer brief](file:///home/rektide/src/ptp-rs/design/observation/effort0.gpt6a.md).
 
 This can immediately exploit a real Ethernet or Intel Wi-Fi PHC when present. It does not create an ath11k PHC. The observer retains named clocks, raw values, method/error status and bracket information; “precise” in an ioctl name is not a numerical accuracy guarantee.
 
@@ -98,4 +101,4 @@ cargo run --example timing
 
 The second command queries capabilities; it does not enable timestamps or launch ranging. This build host currently exposes no Wi-Fi radio or PHC, so useful hardware reports must come from a selected Linux client/router. Raw records can contain identifiers and management contents; review them before publication.
 
-The new recorder/PHC commands and their exact verification will be linked here at their implementation checkpoints. Do not substitute guessed command names or treat work-in-progress as a deployed service.
+The author reports linked above contain the exact commands and verification. They are committed implementation checkpoints, not parent acceptance, deployed services or hardware precision results. The [compact cross-project handoff](file:///home/rektide/tmp-opencode/wiptpn-transfer.gpt6a.md) records the stop gate and fresh-session entry points.
