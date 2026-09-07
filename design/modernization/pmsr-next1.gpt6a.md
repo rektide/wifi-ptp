@@ -1,0 +1,65 @@
+---
+type: Opportunity
+title: Rust peer measurement is the next adjacent timing instrument
+description: Concrete extension path from timestamp control to nl80211 PMSR/FTM, with clock and request-lifecycle boundaries preserved.
+status: draft
+generated: { by: "model:openai/gpt-6-astra", at: "2026-09-06" }
+tags: [rust, nl80211, ftm, pmsr, measurement, nan]
+sources:
+  - id: local-kernel
+    resource: https://github.com/torvalds/linux/tree/66498c75b4f8017f62d720d9b59675bdf3abce91
+    title: Exact local kernel source, distinct from the current-trunk follow-up
+---
+
+# Why preserve this course
+
+The [current direction](/design/modernization/direction1.gpt6a.md) prioritizes usable Rust netlink interfaces. After typed `SET_HW_TIMESTAMP` control, **peer measurement (PMSR), especially Fine Timing Measurement (FTM), is a strong adjacent instrument**: it can expose real radio-ranging experiments without first creating an ath11k PHC or a new PTP implementation.
+
+The inspected Rust transport already has peer-measurement command variants, but `src/attr.rs` leaves `PEER_MEASUREMENTS` (273), `FTM_RESPONDER` (270), and `FTM_RESPONDER_STATS` (271) untyped. Its generic event fallback preserves unknown messages. There is no reason to create a separate private netlink stack for this family.
+
+This is a **next-slice opportunity, not a claim that PMSR is implemented by our new timing-control work**. The latter controls management-frame timestamping; ranging request/results are another protocol surface.
+
+# First useful topology
+
+A supporting Linux initiator (Intel is a concrete upstream candidate) can request measurements from a firmware-capable ath11k AP with its FTM responder enabled. The [ath11k audit](/design/modernization/ath11k0.gpt6a.md#5-ftm-tm-and-linux-interfaces-narrow-but-consequential-distinctions) verifies a firmware-service-gated AP/mesh responder control path, not an ath11k initiator or raw four-timestamp delivery path. Our RAX120 v2's actual firmware must advertise and execute that feature; its product name is insufficient.
+
+This can help investigate path-delay variation and hardware capabilities while full radio-clock work proceeds. It does **not** establish clock offset, UTC alignment, ordinary PTP packet timestamping, or AES67 interoperability.
+
+# What the existing API actually provides
+
+The following findings are pinned to the local kernel source, pending the separate current-trunk comparison:
+
+- [PMSR capability nesting](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/include/uapi/linux/nl80211.h#L8101-L8295) distinguishes maximum peers, AP-TSF reporting, MAC randomization, FTM preambles/bandwidths, and newer initiator/responder-role capabilities. Capabilities are conditional observations, not a universal backend promise.
+- [FTM request types](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/include/uapi/linux/nl80211.h#L8047-L8098) include infrastructure and a newer proximity-detection/ranging type. Preserve that adjacency to future peer/NAN exploration without relabeling PMSR as a NAN service engine.
+- [Result host time](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/include/uapi/linux/nl80211.h#L8008-L8045) is `CLOCK_BOOTTIME` in nanoseconds and explicitly is **not expected to be accurate to more than 20 ms**. Its numeric nanosecond unit is not microsecond accuracy.
+- The same result can contain the **associated AP's TSF** in microseconds, if supported/requested. That is not necessarily the ranging peer's TSF, not UTC, and not a proven precise host/AP cross-timestamp merely because both fields occur in one response.
+- [Request validation](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/net/wireless/pmsr.c#L10-L411) checks peer channel definitions, preambles, measurement modes, optional limits and role/type combinations. Do not flatten these distinctions into a generic “timestamp enabled” bool.
+- [Result construction](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/net/wireless/pmsr.c#L605-L775) emits status-dependent and validity-dependent data, including aggregate RTT/distance statistics. Optional, failed, and zero-valued observations must remain distinguishable. The nested result containers use `nla_nest_start_noflag`; derive fixture bytes from the emitter, not from a guessed universal nested-bit convention.
+
+# The nontrivial seam: request ownership and correlation
+
+The [start operation](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/net/wireless/pmsr.c#L414-L549) assigns a cookie and originating netlink port ID, registers the request before calling the driver, and returns the cookie through **extended acknowledgment data**. A result or completion can race the start call. The [completion event](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/net/wireless/pmsr.c#L552-L603) carries wiphy/WDEV/cookie and is unicast to the requesting socket.
+
+Therefore:
+
+1. Keep the request socket alive and drain its unsolicited receiver concurrently; merely joining a multicast group is insufficient.
+2. Verify whether the Rust transport/dependencies preserve successful ACK extension cookies. An API that returns only ordinary generic-netlink payload messages may need an explicit extension before it can report this identity correctly.
+3. Preserve early events until the request/cookie relationship is known, or expose enough raw identity for callers to do so deliberately.
+4. Treat per-peer final results separately from whole-request completion, loss, cancellation and transport closure. Do not infer “all done” from one measurement value.
+
+These are source-derived implementation requirements, not a reason to postpone everything: **typed read-only capabilities and lossless result decoding can be a useful first commit**, followed by the smallest correct start/correlation path.
+
+# Proposed sequence and checkpoint
+
+1. Complete and review the current Rust management timestamp-control slice.
+2. Add domain-grouped PMSR capability/result types, pinned wire fixtures, lossless unknown preservation, and useful output in the timing inspector.
+3. Verify successful extended-ACK handling, then add a bounded, explicitly active FTM request/capture example with documented peer configuration prerequisites.
+4. Run on a known supporting initiator and the controlled OpenWrt AP. Report raw/aggregate results and uncertainty; do not turn ranges into clock offsets by assertion.
+
+Choose this route next if capability inventory reveals a supporting initiator/responder pair or the codec work itself materially improves our ability to discover one. Keep passive ath11k TSF observations and socket timestamp tests available when ranging is firmware-blocked.
+
+# Cross-references
+
+- [Linux interface contract](/design/modernization/linux-interfaces0.gpt6a.md): management timestamp control, PHCs and ordinary PTP are independent capabilities.
+- [Protocol audit](/design/modernization/protocol0.gpt6a.md#e-tmftm-as-a-separate-capability-path): ranging and synchronization must not be conflated.
+- [Current direction](/design/modernization/direction1.gpt6a.md): why this instrument is valuable even before committing to one full synchronization architecture.
