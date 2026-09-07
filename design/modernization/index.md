@@ -9,6 +9,9 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Scope and Linux architecture
 
+- **[Start here: synthesized assessment and current course](/design/modernization/assessment1.gpt6a.md)**:
+  what is implemented, who needs endpoint changes, one-way limits, backend
+  opportunities, the AES67 bench and the alternate courses worth preserving.
 - [Current direction and opportunity map](/design/modernization/direction1.gpt6a.md):
   user clarification, immediate Rust netlink priority, all-Linux topology, AES67,
   trunk tracking, and preserved alternative courses.
@@ -40,6 +43,12 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Tools and experiments
 
+- [Rust timing implementation report](file:///home/rektide/src/nan-rs/.design/timing/implementation0.gpt6a.md):
+  generic nl80211 timestamp control, read-only capability inspector, pinned wire
+  evidence and feature-matrix tests in `wl-nl80211-nan`.
+- [Passive ath11k RX timing patch](/patches/ath11k/README.md): two-file diagnostic
+  patch, four targeted build configurations, trunk application check and explicit
+  OpenWrt/runtime proof boundaries.
 - [Read-only radio inventory](/tools/inventory/README.md): executable JSON
   inventory for hardware/firmware/PHC advertisements and optional kernel source
   identity; missing tools and unknown support remain explicit observations.
