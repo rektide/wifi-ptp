@@ -1,0 +1,15 @@
+[package]
+name = "wiptpn-phc"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Bounded, read-only Linux PTP hardware-clock observations"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4.6.9"
+libc = "0.2.189"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"

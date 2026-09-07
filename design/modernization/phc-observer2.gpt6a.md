@@ -1,0 +1,88 @@
+---
+type: ImplementationReport
+title: Read-only onboard PHC observation instrument
+description: Source and ABI checkpoint for a bounded Rust PHC observer, independent of radio timing.
+resource: /design/modernization/phc-observer2.gpt6a.md
+status: draft
+generated: { by: "model:openai/gpt-6-astra", at: "2026-09-06" }
+tags: [wiptpn, phc, rust, observation, linux-uapi]
+sources:
+  - { resource: /design/modernization/observation2.gpt6a.md, title: Authorized observation contract }
+  - { resource: "https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/include/uapi/linux/ptp_clock.h", title: Pinned current Linux PTP UAPI }
+  - { resource: "https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/ptp/ptp_chardev.c", title: Pinned current Linux PTP handlers }
+---
+
+# Architectural checkpoint
+
+The authorized slice is a small **read-only observer of existing onboard PHCs**,
+not a PTP daemon, new PHC, radio backend, clock correlation model or servo.
+Canonical ticket: **`wiptpn-modern-phc-observe`**, owned by the parent tracker.
+
+The current `libc` crate provides the complete used PTP structures and ioctl
+constants, including `ptp_sys_offset_extended.clockid`. Reuse is preferable to
+duplicating this UAPI. The independent [C oracle and fixture](/crates/phc-observer/abi/README.md)
+check x86-64 and aarch64 layouts, all used field offsets/widths, selected signedness
+and request values. No other ABI is claimed. The narrow [Rust ABI module](/crates/phc-observer/src/abi.rs)
+wraps only `PTP_CLOCK_GETCAPS`, `PTP_SYS_OFFSET_PRECISE`,
+`PTP_SYS_OFFSET_EXTENDED`, and `clock_gettime`.
+
+## Verified source semantics
+
+The archive checkout was absent; inspected the provided local Linux source and
+fetched only the two pinned upstream PTP files. The current header is byte-identical
+to the local `66498c75…` source. The pinned handler differs only in an unrelated
+queue allocation helper (`kzalloc` → `kzalloc_obj` at line 139).
+
+- Header SHA256: `972019a826a8bec0f726eee9c421f483c9c517840756229904e953a13a763acf`.
+- Pinned handler SHA256: `413c8bc9ac8605af5d2a5a6712db3cd4f9387838ee0ebd74f04ddbe050a643b8`.
+- [GETCAPS](https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/ptp/ptp_chardev.c#L181-L199)
+  advertises precise support by callback presence; it does not establish runtime success.
+- [Precise handler](https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/ptp/ptp_chardev.c#L317-L344)
+  requests realtime and exports device, realtime and monoraw fields. A missing
+  driver callback is `EOPNOTSUPP`; driver errors propagate. The initialized
+  cross-timestamp structure can retain zero fields; zero is preserved, not
+  equated to a valid simultaneous measurement or synthesized “unsupported.”
+- [Extended handler](https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/ptp/ptp_chardev.c#L350-L405)
+  returns `[system-before, PHC, system-after]`. We request `CLOCK_REALTIME = 0`,
+  compatible with the pre-6.12 reserved-field layout. The collector limits count
+  to **1–25**, even though this handler checks only the upper bound.
+- [Dispatch](https://github.com/torvalds/linux/blob/df2908090cda368b01ff43709f51890076c56157/drivers/ptp/ptp_chardev.c#L504-L580)
+  allows these observation requests on a read-only descriptor. Unknown commands
+  return `ENOTTY`. Auto fallback is restricted to `EOPNOTSUPP` and `ENOTTY`, not
+  `EINVAL`, permissions, I/O errors, disappearance or arbitrary failures.
+
+## Negative times and derived bracket width
+
+The UAPI header says the seconds sign applies to the whole value. **The inspected
+export paths instead copy normalized `timespec64` fields**, including from
+`ktime_to_timespec64`. The local [negative nanosecond conversion](https://github.com/torvalds/linux/blob/66498c75b4f8017f62d720d9b59675bdf3abce91/kernel/time/time.c#L530-L555)
+explicitly says negative seconds point to the earlier second and nanoseconds
+count forward from it. We preserve raw `sec`, `nsec` and `reserved` fields rather
+than applying sign-magnitude normalization. Derived bracket width assumes this
+observed export convention: `sec * 1_000_000_000 + nsec`, using `i128` arithmetic.
+Invalid nanoseconds or reserved fields invalidate derivation; backward realtime
+brackets are flagged, never rendered as a negative uncertainty. A nonnegative
+bracket width is **not a numerical accuracy guarantee**, nor a bound immune to
+realtime clock steps within the bracket.
+
+## Host observation metadata
+
+Following the parent’s common recording direction, operation metadata uses
+**`CLOCK_MONOTONIC_RAW`**, explicitly named, plus a recording/session identity and
+readable boot ID with errors preserved. These are host call/receipt brackets,
+not hardware cross-latches. They do not relabel the ioctl's realtime samples or
+join a PHC to radio timestamps. Seconds and derived nanosecond widths are decimal
+strings in JSON; raw nanosecond fields retain their exact integer widths.
+Device identity and boot ID can identify/link a host: recordings need a privacy
+warning and deliberate sharing.
+
+# Cross-references
+
+- [Authorized observation brief](/design/modernization/observation2.gpt6a.md):
+  independent management and PHC slices and shared recording constraints.
+- [Assessment](/design/modernization/assessment1.gpt6a.md): why instrumentation
+  precedes clock estimators and audio precision claims.
+- [Linux interfaces](/design/modernization/linux-interfaces0.gpt6a.md): a PHC,
+  management timestamping and ordinary packet timestamping are separate capabilities.
+- [ABI reproduction](/crates/phc-observer/abi/README.md): independently checked
+  source layout evidence, not a hardware-validation claim.

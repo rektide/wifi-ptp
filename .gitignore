@@ -3,6 +3,7 @@
 
 # Local experiments and build products, never the deliverable patch series.
 .test-agent/
+/target/
 
 # Beads / Dolt files (added by bd init)
 .dolt/
