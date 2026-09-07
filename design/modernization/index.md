@@ -1,18 +1,45 @@
 # Modern Wi-Fi timing investigation
 
-This workspace revisits the original ath9k Wi-PTP experiment against the exact
-local Linux baseline `66498c75b4f8017f62d720d9b59675bdf3abce91`, with ath11k as a
-first-class feasibility target. Research, offline builds, and future radio
-validation are distinct evidence levels. No ath11k PHC or precision result is
-claimed yet.
+This workspace revisits the original ath9k Wi-PTP experiment with ath11k as a
+first-class feasibility target and **PTP for AES67** as the ambitious destination.
+The target environment is controlled Linux/OpenWrt equipment, including a Netgear
+RAX120 v2 AP. We chase upstream trunk while retaining exact, reproducible build
+baselines. Research, offline builds, and future radio validation are distinct
+evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Scope and Linux architecture
 
+- [Current direction and opportunity map](/design/modernization/direction1.gpt6a.md):
+  user clarification, immediate Rust netlink priority, all-Linux topology, AES67,
+  trunk tracking, and preserved alternative courses.
 - [Investigation brief](/design/modernization/brief0.gpt6a.md): requested directions,
   source baselines, safety boundaries, and cross-repository issue identity.
 - [Modern Linux interface contract](/design/modernization/linux-interfaces0.gpt6a.md):
   why clock devices, ordinary socket timestamps, and Wi-Fi management timing are
   separate capabilities; upstream iwlwifi precedent and diagnostic-first design.
+
+## Device and protocol evidence
+
+- [ath11k timing audit](/design/modernization/ath11k0.gpt6a.md): reachable RX/TX
+  metadata, missing clock/packet contracts, chip differences, FTM responder
+  control, and the smallest passive probe against the exact local baseline.
+- [Original Wi-PTP and deployment audit](/design/modernization/protocol0.gpt6a.md):
+  historical ABI/clock shortcuts, AP versus PTP roles, partial-endpoint benefits,
+  one-way limits, and practical alternative synchronization modes.
+
+## Tools and experiments
+
+- [Read-only radio inventory](/tools/inventory/README.md): executable JSON
+  inventory for hardware/firmware/PHC advertisements and optional kernel source
+  identity; missing tools and unknown support remain explicit observations.
+
+```sh
+./tools/inventory/inventory.py --kernel-source /usr/local/src/linux
+```
+
+The Rust netlink transport work belongs in `/home/rektide/src/wl-nl80211-nan`;
+`/home/rektide/src/nan-rs` remains its protocol/design coordination hub. This
+repository should not grow a duplicate private netlink stack.
 
 ## Historical implementation
 
