@@ -29,6 +29,13 @@ evidence levels. No ath11k PHC or precision result is claimed yet.
 
 ## Device and protocol evidence
 
+- **[Toward Inferno over Wi-Fi: Intel path, full driver survey, clock topologies](/design/modernization/inferno-wifi0.gpt6.md)**:
+  what the Inferno (Dante) consumer actually needs (`CLOCK_PATH`, external
+  Statime/ptp4l discipline), an exhaustive who-has-what sweep of wireless timing
+  machinery at trunk (only iwlwifi has a PHC + TM/FTM time transfer; only mt76
+  has TSF control; nobody has socket HW timestamps), the precise iwlwifi
+  PHC→TM/FTM dataflow, and three conjectured Wi-Fi clock topologies with a
+  build order starting from two BE200 cards.
 - [Current trunk, RAX120 v2, Intel and MediaTek](/design/modernization/trunk1.gpt6a.md):
   pinned Linux 7.3-rc2 comparison, source-owned IPQ8074/AHB board mapping,
   OpenWrt's separate backports/firmware composition, and distinct backend
